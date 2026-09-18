@@ -17,8 +17,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
   String _pedestrianStatus = '🛑 도보 정지 상태';
   WalkSensorMode _sensorMode = WalkSensorMode.none;
 
+  final TextEditingController _idController = TextEditingController(text: 'openapi');
+  final TextEditingController _pwController = TextEditingController(text: '2026openapi!');
+
   @override
   void dispose() {
+    _idController.dispose();
+    _pwController.dispose();
     PedometerService().stopStepListening();
     super.dispose();
   }
@@ -140,44 +145,110 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     const SizedBox(height: 12),
                     const Text('1차 심사위원용 데모 로그인', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                     const SizedBox(height: 8),
-                    const Text(
-                      '소셜 로그인 연동 심사 이전에 즉시 시연할 수 있는 심사위원 전용 Bypass 원클릭 로그인을 제공합니다.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey, fontSize: 12),
-                    ),
-                    const SizedBox(height: 20),
-                     // 심사위원 원클릭 로그인 버튼
-                    ElevatedButton.icon(
-                      onPressed: () async {
-                        try {
-                          await appState.bypassLogin();
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('⚡ Supabase 실서버(grader_demo_supabase) 연동 및 Bypass 로그인이 완료되었습니다!'),
-                                backgroundColor: Colors.green,
-                              ),
-                            );
-                          }
-                        } catch (e) {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('❌ Supabase 실서버 연동 실패: $e'),
-                                backgroundColor: Colors.red,
-                              ),
-                            );
-                          }
-                        }
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.amberAccent,
-                        foregroundColor: Colors.black,
-                        minimumSize: const Size(double.infinity, 48),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: Colors.black45,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.amberAccent.withOpacity(0.3)),
                       ),
-                      icon: const Icon(Icons.flash_on, color: Colors.black),
-                      label: const Text('심사위원 전용 1초 원클릭 로그인 (Bypass)', style: TextStyle(fontWeight: FontWeight.bold)),
+                      child: const Column(
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text('테스트 ID', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                              Text('openapi', style: TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold, fontSize: 13)),
+                            ],
+                          ),
+                          SizedBox(height: 4),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text('테스트 PW', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                              Text('2026openapi!', style: TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold, fontSize: 13)),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _idController,
+                      decoration: const InputDecoration(
+                        labelText: '아이디 (ID)',
+                        prefixIcon: Icon(Icons.person, color: Colors.greenAccent, size: 20),
+                        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _pwController,
+                      obscureText: true,
+                      decoration: const InputDecoration(
+                        labelText: '비밀번호 (PW)',
+                        prefixIcon: Icon(Icons.lock, color: Colors.greenAccent, size: 20),
+                        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: () {
+                              final success = appState.loginWithCredentials(_idController.text, _pwController.text);
+                              if (success) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('⚡ 테스트 계정(openapi) 로그인이 완료되었습니다! (50,000 P 지급)'),
+                                    backgroundColor: Colors.green,
+                                  ),
+                                );
+                              } else {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('❌ 아이디 또는 비밀번호가 일치하지 않습니다. (ID: openapi / PW: 2026openapi!)'),
+                                    backgroundColor: Colors.red,
+                                  ),
+                                );
+                              }
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.greenAccent,
+                              foregroundColor: Colors.black,
+                              minimumSize: const Size(0, 44),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            icon: const Icon(Icons.login, size: 18),
+                            label: const Text('계정 로그인', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: () async {
+                              await appState.bypassLogin();
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('⚡ 심사위원 1초 원클릭 Bypass 로그인이 완료되었습니다! (50,000 P 지급)'),
+                                    backgroundColor: Colors.amber,
+                                  ),
+                                );
+                              }
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.amberAccent,
+                              foregroundColor: Colors.black,
+                              minimumSize: const Size(0, 44),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            icon: const Icon(Icons.flash_on, size: 18),
+                            label: const Text('원클릭 Bypass', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 16),
                     const Divider(color: Colors.white10),

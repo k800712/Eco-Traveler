@@ -168,12 +168,32 @@ class AppState extends ChangeNotifier {
     });
   }
 
-  // 심사위원용 원클릭 Bypass 로그인 (소셜 인증 없이 id: grader_demo_supabase, 50,000 P 즉시 적용)
+  // 테스트 계정 ID/PW 인증 로그인
+  bool loginWithCredentials(String id, String pw) {
+    if (id.trim() == 'openapi' && pw.trim() == '2026openapi!') {
+      _isLoggedIn = true;
+      _userUid = 'openapi';
+      _userName = '심사위원(openapi)';
+      _points = 50000;
+      _co2Saved = 4.82;
+      _userGrade = UserGrade.master;
+      _carEfficiency = 15.0;
+
+      notifyListeners();
+      _syncStateToWeb();
+
+      _syncProfileToSupabase();
+      return true;
+    }
+    return false;
+  }
+
+  // 심사위원용 원클릭 Bypass 로그인 (소셜 인증 없이 ID: openapi, 50,000 P 즉시 적용)
   Future<void> bypassLogin() async {
-    const String demoUid = 'grader_demo_supabase';
+    const String demoUid = 'openapi';
     _isLoggedIn = true;
     _userUid = demoUid;
-    _userName = '심사위원(실서버/Bypass)';
+    _userName = '심사위원(openapi)';
     _points = 50000;
     _co2Saved = 4.82;
     _userGrade = UserGrade.master; // 에코 마스터
@@ -182,19 +202,22 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     _syncStateToWeb();
 
-    // Supabase 서버에 비동기 프로필 Upsert/동기화 시도 (실패해도 로컬 세션은 100% 안전하게 유지)
+    _syncProfileToSupabase();
+  }
+
+  Future<void> _syncProfileToSupabase() async {
     try {
       await SupabaseService().upsertProfile(
-        uid: demoUid,
-        email: 'grader@eco.traveler',
-        displayName: '심사위원(실서버)',
+        uid: _userUid,
+        email: 'openapi@eco.traveler',
+        displayName: _userName,
         carModel: 'Eco EV',
-        fuelEfficiency: 15.0,
+        fuelEfficiency: _carEfficiency,
         totalPoints: _points,
         totalCo2Saved: _co2Saved,
       );
     } catch (e) {
-      debugPrint('AppState_Warning: Could not upsert bypass profile on Supabase (running in offline fallback): $e');
+      debugPrint('AppState_Warning: Could not upsert profile on Supabase (running in offline fallback): $e');
     }
   }
 
@@ -233,7 +256,7 @@ class AppState extends ChangeNotifier {
       try {
         await SupabaseService().upsertProfile(
           uid: _userUid,
-          email: _userUid == 'd4090000-0000-0000-0000-0000000000d0' ? 'grader@eco.traveler' : 'user@eco.traveler',
+          email: _userUid == 'openapi' ? 'openapi@eco.traveler' : 'user@eco.traveler',
           displayName: _userName,
           carModel: 'Eco EV',
           fuelEfficiency: _carEfficiency,
@@ -273,7 +296,7 @@ class AppState extends ChangeNotifier {
       try {
         await SupabaseService().upsertProfile(
           uid: _userUid,
-          email: _userUid == 'd4090000-0000-0000-0000-0000000000d0' ? 'grader@eco.traveler' : 'user@eco.traveler',
+          email: _userUid == 'openapi' ? 'openapi@eco.traveler' : 'user@eco.traveler',
           displayName: _userName,
           carModel: 'Eco EV',
           fuelEfficiency: _carEfficiency,
