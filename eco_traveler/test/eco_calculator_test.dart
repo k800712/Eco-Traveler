@@ -1,5 +1,5 @@
 import 'package:test/test.dart';
-import '../lib/models/eco_calculator.dart';
+import 'package:eco_traveler/models/eco_calculator.dart';
 
 void main() {
   group('에코 머니-백 산출 공식 단위 테스트', () {

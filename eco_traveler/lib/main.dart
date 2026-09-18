@@ -73,11 +73,13 @@ class EcoTravelerApp extends StatelessWidget {
   Widget _buildHomeScreen() {
     if (kIsWeb) {
       try {
-        if (html.window.self != html.window.top) {
+        final uri = Uri.base;
+        // 명시적 맵 임베드 요청 시에만 단독 맵 렌더링
+        if (uri.queryParameters['embed'] == 'map' || uri.queryParameters['view'] == 'map_only') {
           return const MapScreen();
         }
-      } catch (_) {
-        return const MapScreen();
+      } catch (e) {
+        debugPrint('Web view route detection: $e');
       }
     }
     return const DesktopLayoutWrapper(

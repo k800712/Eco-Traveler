@@ -152,12 +152,14 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
   void _submitVerification(AppState appState) {
     if (_activeChallengeId == null || _selectedImage == null) return;
 
-    final challenge = _challenges.firstWhere((c) => c['id'] == _activeChallengeId);
+    final challengeId = _activeChallengeId!;
+    final challenge = _challenges.firstWhere((c) => c['id'] == challengeId);
     final int points = challenge['reward'];
     final double co2 = challenge['co2'];
 
-    // 포인트 및 탄소 절감 갱신
+    // 포인트 및 탄소 절감 갱신 & 완료 기록
     appState.addPoints(points, co2);
+    appState.completeChallenge(challengeId);
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -198,15 +200,18 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
             final int reward = c['reward'];
             final double co2 = c['co2'];
 
+            final bool isCompleted = appState.completedChallenges.contains(id);
             final bool isCurrentActive = _activeChallengeId == id;
 
             return Card(
-              color: Colors.white.withOpacity(0.02),
+              color: isCompleted ? Colors.green[950]?.withOpacity(0.15) : Colors.white.withOpacity(0.02),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
                 side: BorderSide(
-                  color: isCurrentActive ? Colors.greenAccent.withOpacity(0.4) : Colors.white.withOpacity(0.04),
-                  width: isCurrentActive ? 1.5 : 1,
+                  color: isCompleted 
+                      ? Colors.greenAccent.withOpacity(0.4) 
+                      : (isCurrentActive ? Colors.greenAccent.withOpacity(0.4) : Colors.white.withOpacity(0.04)),
+                  width: (isCurrentActive || isCompleted) ? 1.5 : 1,
                 ),
               ),
               margin: const EdgeInsets.only(bottom: 16),
@@ -220,8 +225,17 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
                       children: [
                         Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.white)),
                         Chip(
-                          backgroundColor: Colors.greenAccent.withOpacity(0.1),
-                          label: Text('+$reward P', style: const TextStyle(color: Colors.greenAccent, fontSize: 10, fontWeight: FontWeight.w600)),
+                          backgroundColor: isCompleted 
+                              ? Colors.green.withOpacity(0.3) 
+                              : Colors.greenAccent.withOpacity(0.1),
+                          label: Text(
+                            isCompleted ? '✅ 인증 완료' : '+$reward P', 
+                            style: TextStyle(
+                              color: isCompleted ? Colors.greenAccent : Colors.greenAccent, 
+                              fontSize: 10, 
+                              fontWeight: FontWeight.w600
+                            )
+                          ),
                         ),
                       ],
                     ),
@@ -231,102 +245,123 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
                     Text('탄소 절감 효과: ${co2}kg CO₂', style: const TextStyle(fontSize: 10, color: Colors.cyanAccent)),
                     const Divider(color: Colors.white10, height: 24),
 
-                    // 이미지 프리뷰 또는 사진 인증 유도 영역
-                    (isCurrentActive && _imageBytes != null)
-                        ? Center(
-                            child: Column(
+                    // 완료된 경우와 미완료인 경우 분기
+                    if (isCompleted)
+                      Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+                        decoration: BoxDecoration(
+                          color: Colors.green.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.greenAccent.withOpacity(0.3)),
+                        ),
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.check_circle, color: Colors.greenAccent, size: 16),
+                            SizedBox(width: 6),
+                            Text(
+                              '오늘의 챌린지 인증이 완료되었습니다.',
+                              style: TextStyle(color: Colors.greenAccent, fontSize: 11, fontWeight: FontWeight.bold),
+                            ),
+                          ],
+                        ),
+                      )
+                    else if (isCurrentActive && _imageBytes != null)
+                      Center(
+                        child: Column(
+                          children: [
+                            Stack(
                               children: [
-                                Stack(
-                                  children: [
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(12),
-                                      child: Image.memory(
-                                        _imageBytes!,
-                                        width: 250,
-                                        height: 180,
-                                        fit: BoxFit.cover,
-                                      ),
-                                    ),
-                                    Positioned(
-                                      top: 4,
-                                      right: 4,
-                                      child: GestureDetector(
-                                        onTap: () {
-                                          setState(() {
-                                            _selectedImage = null;
-                                            _imageBytes = null;
-                                            _imagePath = null;
-                                            _imageName = null;
-                                            _activeChallengeId = null;
-                                          });
-                                        },
-                                        child: Container(
-                                          padding: const EdgeInsets.all(4),
-                                          decoration: const BoxDecoration(
-                                            color: Colors.black54,
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: const Icon(
-                                            Icons.close,
-                                            color: Colors.white,
-                                            size: 16,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Image.memory(
+                                    _imageBytes!,
+                                    width: 250,
+                                    height: 180,
+                                    fit: BoxFit.cover,
+                                  ),
                                 ),
-                                const SizedBox(height: 12),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    OutlinedButton.icon(
-                                      onPressed: () => _showImageSourceBottomSheet(context, id),
-                                      style: OutlinedButton.styleFrom(
-                                        foregroundColor: Colors.white,
-                                        side: const BorderSide(color: Colors.white24),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                Positioned(
+                                  top: 4,
+                                  right: 4,
+                                  child: GestureDetector(
+                                    onTap: () {
+                                      setState(() {
+                                        _selectedImage = null;
+                                        _imageBytes = null;
+                                        _imagePath = null;
+                                        _imageName = null;
+                                        _activeChallengeId = null;
+                                      });
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.all(4),
+                                      decoration: const BoxDecoration(
+                                        color: Colors.black54,
+                                        shape: BoxShape.circle,
                                       ),
-                                      icon: const Icon(Icons.sync, size: 14),
-                                      label: const Text('다시 촬영', style: TextStyle(fontSize: 11)),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    ElevatedButton.icon(
-                                      onPressed: () => _submitVerification(appState),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: Colors.greenAccent,
-                                        foregroundColor: Colors.black,
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                      child: const Icon(
+                                        Icons.close,
+                                        color: Colors.white,
+                                        size: 16,
                                       ),
-                                      icon: const Icon(Icons.check, size: 14),
-                                      label: const Text('인증 제출하기', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                                     ),
-                                  ],
+                                  ),
                                 ),
                               ],
                             ),
-                          )
-                        : ElevatedButton.icon(
-                            onPressed: () => _showImageSourceBottomSheet(context, id),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.white.withOpacity(0.04),
-                              foregroundColor: Colors.greenAccent,
-                              minimumSize: const Size(double.infinity, 42),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                side: BorderSide(color: Colors.greenAccent.withOpacity(0.15)),
-                              ),
+                            const SizedBox(height: 12),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: () => _showImageSourceBottomSheet(context, id),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: Colors.white,
+                                    side: const BorderSide(color: Colors.white24),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  ),
+                                  icon: const Icon(Icons.sync, size: 14),
+                                  label: const Text('다시 촬영', style: TextStyle(fontSize: 11)),
+                                ),
+                                const SizedBox(width: 12),
+                                ElevatedButton.icon(
+                                  onPressed: () => _submitVerification(appState),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.greenAccent,
+                                    foregroundColor: Colors.black,
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  ),
+                                  icon: const Icon(Icons.check, size: 14),
+                                  label: const Text('인증 제출하기', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                ),
+                              ],
                             ),
-                            icon: const Icon(Icons.camera_alt_outlined, size: 18),
-                            label: const Text('사진 촬영 및 인증 제출', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                          ],
+                        ),
+                      )
+                    else
+                      ElevatedButton.icon(
+                        onPressed: () => _showImageSourceBottomSheet(context, id),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white.withOpacity(0.04),
+                          foregroundColor: Colors.greenAccent,
+                          minimumSize: const Size(double.infinity, 42),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: BorderSide(color: Colors.greenAccent.withOpacity(0.15)),
                           ),
+                        ),
+                        icon: const Icon(Icons.camera_alt_outlined, size: 18),
+                        label: const Text('사진 촬영 및 인증 제출', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                      ),
                   ],
                 ),
               ),
             );
           }).toList(),
-          ],
-        ),
-      );
+        ],
+      ),
+    );
   }
 }

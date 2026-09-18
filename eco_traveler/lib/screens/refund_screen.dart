@@ -49,7 +49,7 @@ class _RefundScreenState extends State<RefundScreen> {
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('🏦 ${amount}원 환급 신청이 접수되었습니다!'),
+          content: Text('🏦 $amount원 환급 신청이 접수되었습니다!'),
           backgroundColor: Colors.green[800],
         ),
       );

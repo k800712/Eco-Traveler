@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -126,13 +125,15 @@ class _MapScreenState extends State<MapScreen> {
 
     // 2. 관광 스팟 마커 (녹색 핀)
     for (var spot in _spots) {
-      double x = 126.9780;
-      double y = 37.5665;
-      if (spot.name.contains('단양')) { x = 128.3650; y = 36.9845; }
-      else if (spot.name.contains('태안')) { x = 126.2980; y = 36.7456; }
-      else if (spot.name.contains('정선')) { x = 128.6600; y = 37.3800; }
-      else if (spot.name.contains('경복궁')) { x = 126.9768; y = 37.5796; }
-      else if (spot.name.contains('일산') || spot.name.contains('고양')) { x = 126.7642; y = 37.6582; }
+      double x = spot.longitude;
+      double y = spot.latitude;
+      if (x == 126.9780 && y == 37.5665) {
+        if (spot.name.contains('단양')) { x = 128.3650; y = 36.9845; }
+        else if (spot.name.contains('태안')) { x = 126.2980; y = 36.7456; }
+        else if (spot.name.contains('정선')) { x = 128.6600; y = 37.3800; }
+        else if (spot.name.contains('경복궁')) { x = 126.9768; y = 37.5796; }
+        else if (spot.name.contains('일산') || spot.name.contains('고양')) { x = 126.7642; y = 37.6582; }
+      }
 
       final bool isSelected = _selectedSpot?.name == spot.name;
 
@@ -295,7 +296,7 @@ class _MapScreenState extends State<MapScreen> {
       if (_appState != null) {
         _appState!.setTourApiError(e.toString());
       }
-      final spots = await MockServices.getMockFallbackSpots();
+      final spots = MockServices.getMockFallbackSpots();
       final price = await MockServices.getAverageFuelPrice();
       if (_appState != null) {
         await _appState!.loadNearbyPartners(lat ?? 37.5665, lng ?? 126.9780);

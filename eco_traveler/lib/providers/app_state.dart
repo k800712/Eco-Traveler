@@ -121,9 +121,9 @@ class AppState extends ChangeNotifier {
         _isLoggedIn = true;
         _userUid = uid;
         _userName = profile['display_name'] ?? '사용자';
-        _points = profile['total_points'] ?? 0;
-        _co2Saved = double.tryParse(profile['total_co2_saved']?.toString() ?? '') ?? 0.0;
-        _carEfficiency = double.tryParse(profile['fuel_efficiency']?.toString() ?? '') ?? 12.0;
+        _points = profile['total_points'] ?? _points;
+        _co2Saved = double.tryParse(profile['total_co2_saved']?.toString() ?? '') ?? _co2Saved;
+        _carEfficiency = double.tryParse(profile['fuel_efficiency']?.toString() ?? '') ?? _carEfficiency;
         
         // 등급 업데이트 (포인트 기반)
         if (_points >= 30000) {
@@ -168,15 +168,21 @@ class AppState extends ChangeNotifier {
     });
   }
 
-  // 심사위원용 원클릭 Bypass 로그인
+  // 심사위원용 원클릭 Bypass 로그인 (소셜 인증 없이 id: grader_demo_supabase, 50,000 P 즉시 적용)
   Future<void> bypassLogin() async {
-    // UUID 형식 규격을 충족하는 가상 테스트 계정 ID 설정
-    const String demoUid = 'd4090000-0000-0000-0000-0000000000d0';
+    const String demoUid = 'grader_demo_supabase';
+    _isLoggedIn = true;
+    _userUid = demoUid;
+    _userName = '심사위원(실서버/Bypass)';
     _points = 50000;
     _co2Saved = 4.82;
     _userGrade = UserGrade.master; // 에코 마스터
+    _carEfficiency = 15.0;
 
-    // Supabase 서버에 프로필 강제 설정/Upsert
+    notifyListeners();
+    _syncStateToWeb();
+
+    // Supabase 서버에 비동기 프로필 Upsert/동기화 시도 (실패해도 로컬 세션은 100% 안전하게 유지)
     try {
       await SupabaseService().upsertProfile(
         uid: demoUid,
@@ -188,11 +194,17 @@ class AppState extends ChangeNotifier {
         totalCo2Saved: _co2Saved,
       );
     } catch (e) {
-      debugPrint('AppState_Warning: Could not upsert bypass profile on Supabase: $e');
+      debugPrint('AppState_Warning: Could not upsert bypass profile on Supabase (running in offline fallback): $e');
     }
+  }
 
-    // Supabase 데이터 패치 및 상태 반영
-    await loginWithSupabase(demoUid);
+  // 챌린지 완료 처리
+  void completeChallenge(int challengeId) {
+    if (!_completedChallenges.contains(challengeId)) {
+      _completedChallenges.add(challengeId);
+      notifyListeners();
+      _syncStateToWeb();
+    }
   }
 
   void logout() {

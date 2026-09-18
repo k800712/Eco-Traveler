@@ -244,6 +244,8 @@ class MockServices {
             distanceKm: double.parse(distance.toStringAsFixed(1)),
             tollFee: (tollFee / 100).round() * 100, // 100원 단위 절사
             publicTransitFee: (publicTransitFee / 100).round() * 100,
+            latitude: spotLat,
+            longitude: spotLng,
           ),
         );
       }
@@ -271,6 +273,8 @@ class MockServices {
         distanceKm: 185.0,
         tollFee: 8500,
         publicTransitFee: 14500,
+        latitude: 36.9845,
+        longitude: 128.3650,
       ),
       TourSpot(
         name: '태안 천리포 수목원',
@@ -282,6 +286,8 @@ class MockServices {
         distanceKm: 152.0,
         tollFee: 6200,
         publicTransitFee: 10200,
+        latitude: 36.7456,
+        longitude: 126.2980,
       ),
       TourSpot(
         name: '정선 아리랑 시장',
@@ -293,6 +299,8 @@ class MockServices {
         distanceKm: 210.0,
         tollFee: 9600,
         publicTransitFee: 16100,
+        latitude: 37.3800,
+        longitude: 128.6600,
       ),
       TourSpot(
         name: '일산 호수공원',
@@ -304,6 +312,8 @@ class MockServices {
         distanceKm: 28.5,
         tollFee: 2900,
         publicTransitFee: 1650,
+        latitude: 37.6582,
+        longitude: 126.7642,
       ),
       TourSpot(
         name: '서울 경복궁',
@@ -315,6 +325,8 @@ class MockServices {
         distanceKm: 2.5,
         tollFee: 0,
         publicTransitFee: 1400,
+        latitude: 37.5796,
+        longitude: 126.9768,
       ),
     ];
   }

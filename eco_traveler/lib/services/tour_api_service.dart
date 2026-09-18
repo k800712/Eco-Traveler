@@ -114,17 +114,17 @@ class TourApiService {
                 
                 final List<String> bfFacil = [];
                 if (bfData['parking'] != null && bfData['parking'].toString().trim().isNotEmpty) {
-                  bfFacil.add('주차: ' + bfData['parking'].toString().trim());
+                  bfFacil.add('주차: ${bfData['parking'].toString().trim()}');
                 }
                 if (bfData['wheelchair'] != null && bfData['wheelchair'].toString().trim().isNotEmpty) {
-                  bfFacil.add('대여: ' + bfData['wheelchair'].toString().trim());
+                  bfFacil.add('대여: ${bfData['wheelchair'].toString().trim()}');
                 }
                 if (bfData['route'] != null && bfData['route'].toString().trim().isNotEmpty) {
-                  bfFacil.add('경사로: ' + bfData['route'].toString().trim());
+                  bfFacil.add('경사로: ${bfData['route'].toString().trim()}');
                 }
                 
                 if (bfFacil.isNotEmpty) {
-                  accessibilityInfo = '♿️ ' + bfFacil.take(2).join(' | ');
+                  accessibilityInfo = '♿️ ${bfFacil.take(2).join(' | ')}';
                 }
               }
             }
@@ -163,6 +163,8 @@ class TourApiService {
             accessibility: accessibilityInfo,
             festival: festivalName,
             weight: weight,
+            latitude: spotLat,
+            longitude: spotLng,
           ),
         );
       }
