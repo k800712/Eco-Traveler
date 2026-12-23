@@ -130,8 +130,8 @@ class MockServices {
         }
       }
 
-      // 2) 이중 인코딩 방지를 위해 Uri.parse 방식으로 안전하게 raw URL 문자열 구성
-      final String urlStr = 'https://apis.data.go.kr/B551011/KorService1/areaBasedList1'
+      // 2) 이중 인코딩 방지를 위해 Uri.parse 방식으로 안전하게 raw URL 문자열 구성 (TourAPI v2)
+      final String urlStr = 'https://apis.data.go.kr/B551011/KorService2/areaBasedList2'
           '?serviceKey=$apiKey'
           '&MobileOS=ETC'
           '&MobileApp=EcoTraveler'
@@ -140,7 +140,6 @@ class MockServices {
           '&contentTypeId=12'
           '&numOfRows=5'
           '&pageNo=1'
-          '&listYN=Y'
           '&arrange=O'
           '${nearestRegion.sigunguCode > 0 ? "&sigunguCode=${nearestRegion.sigunguCode}" : ""}';
 
@@ -185,10 +184,10 @@ class MockServices {
         final int tollFee = distance > 10.0 ? (distance * 48).round() : 0;
         final int publicTransitFee = (distance * 85 + 1400).round();
 
-        // 무장애 정보 수집을 위한 API 호출 (이중 인코딩 방지 Uri.parse 사용)
+        // 무장애 정보 수집을 위한 API 호출 (TourAPI v2, 이중 인코딩 방지 Uri.parse 사용)
         String accessibilityInfo = '♿️ 기본 휠체어 접근성 구비';
         try {
-          final String bfUrlStr = 'https://apis.data.go.kr/B551011/KorWithBarrierFreeService1/detailWithTour1'
+          final String bfUrlStr = 'https://apis.data.go.kr/B551011/KorWithService2/detailWithTour2'
               '?serviceKey=$apiKey'
               '&MobileOS=ETC'
               '&MobileApp=EcoTraveler'
@@ -376,7 +375,7 @@ class MockServices {
 ''';
 
       final Uri requestUri = Uri.parse(
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=$apiKey'
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=$apiKey'
       );
 
       final http.Response response = await http.post(

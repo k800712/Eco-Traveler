@@ -40,8 +40,8 @@ class TourApiService {
     }
 
     try {
-      // 1) locationBasedList1 API 호출 (이중 인코딩 방지를 위한 String Interpolation)
-      final String urlStr = 'https://apis.data.go.kr/B551011/KorService1/locationBasedList1'
+      // 1) locationBasedList2 API 호출 (TourAPI 4.0 v2, 이중 인코딩 방지를 위한 String Interpolation)
+      final String urlStr = 'https://apis.data.go.kr/B551011/KorService2/locationBasedList2'
           '?serviceKey=$apiKey'
           '&MobileOS=ETC'
           '&MobileApp=EcoTraveler'
@@ -52,13 +52,12 @@ class TourApiService {
           '&contentTypeId=12' // 관광지 유형
           '&numOfRows=5'
           '&pageNo=1'
-          '&listYN=Y'
-          '&arrange=O'; // 거리순
+          '&arrange=O'; // 제목/거리순
 
       final Uri requestUri = Uri.parse(urlStr);
       debugPrint('TourApiService_Request: Sending GET to ${requestUri.toString().substring(0, min(80, requestUri.toString().length))}...');
 
-      final http.Response response = await http.get(requestUri).timeout(const Duration(seconds: 5));
+      final http.Response response = await http.get(requestUri).timeout(const Duration(seconds: 8));
 
       if (response.statusCode != 200) {
         throw Exception('API Server responded with status code: ${response.statusCode}');
@@ -92,10 +91,10 @@ class TourApiService {
         // 실제 이동 거리 계산 (Haversine 공식)
         final double distance = _calculateDistance(currentLat, currentLng, spotLat, spotLng);
         
-        // 무장애 정보 수집을 위한 API 호출 (이중 인코딩 방지)
+        // 무장애 정보 수집을 위한 API 호출 (TourAPI v2, 이중 인코딩 방지)
         String accessibilityInfo = '♿️ 기본 휠체어 접근성 구비';
         try {
-          final String bfUrlStr = 'https://apis.data.go.kr/B551011/KorWithBarrierFreeService1/detailWithTour1'
+          final String bfUrlStr = 'https://apis.data.go.kr/B551011/KorWithService2/detailWithTour2'
               '?serviceKey=$apiKey'
               '&MobileOS=ETC'
               '&MobileApp=EcoTraveler'

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter/foundation.dart';
-import 'package:universal_html/html.dart' as html;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'providers/app_state.dart';
 import 'services/web_communication.dart';
@@ -23,31 +22,18 @@ Future<void> main() async {
     debugPrint("Warning: Could not load .env file: $e");
   }
 
-  // Google Maps SDK 동적 주입 (Web 타겟일 때만)
-  if (kIsWeb) {
-    try {
-      final String? mapsKey = dotenv.env['GOOGLE_MAPS_API_KEY'];
-      if (mapsKey != null && mapsKey.isNotEmpty) {
-        final existingScript = html.document.querySelector('script[src*="maps.googleapis.com"]');
-        if (existingScript == null) {
-          final html.ScriptElement script = html.ScriptElement()
-            ..src = 'https://maps.googleapis.com/maps/api/js?key=$mapsKey'
-            ..type = 'text/javascript';
-          html.document.head?.append(script);
-          debugPrint("Google Maps SDK script injected successfully.");
-        }
-      }
-    } catch (e) {
-      debugPrint("Error injecting Google Maps SDK: $e");
-    }
-  }
-
-  // Supabase 초기화
+  // Supabase 초기화 (환경변수가 설정된 경우에만 초기화)
   try {
-    await Supabase.initialize(
-      url: dotenv.env['SUPABASE_URL'] ?? '',
-      anonKey: dotenv.env['SUPABASE_ANON_KEY'] ?? '',
-    );
+    final supabaseUrl = dotenv.env['SUPABASE_URL'] ?? '';
+    final supabaseAnonKey = dotenv.env['SUPABASE_ANON_KEY'] ?? '';
+    if (supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty) {
+      await Supabase.initialize(
+        url: supabaseUrl,
+        anonKey: supabaseAnonKey,
+      );
+    } else {
+      debugPrint("Warning: Supabase env vars missing. Running in local fallback mode.");
+    }
   } catch (e) {
     debugPrint("Warning: Could not initialize Supabase: $e");
   }

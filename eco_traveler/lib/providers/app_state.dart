@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:universal_html/html.dart' as html;
 import '../models/eco_calculator.dart';
 import '../services/web_communication.dart';
 import '../services/supabase_service.dart';
@@ -24,6 +26,49 @@ class RefundRecord {
 }
 
 class AppState extends ChangeNotifier {
+  AppState() {
+    _restoreWebSession();
+  }
+
+  // 웹 새로고침 시 데모 로그인 세션 유지
+  void _restoreWebSession() {
+    if (!kIsWeb) return;
+    try {
+      final savedLoggedIn = html.window.localStorage['eco_demo_logged_in'];
+      final savedUid = html.window.localStorage['eco_demo_uid'];
+      if (savedLoggedIn == 'true' && savedUid != null && savedUid.isNotEmpty) {
+        _isLoggedIn = true;
+        _userUid = savedUid;
+        _userName = '심사위원($savedUid)';
+        _points = int.tryParse(html.window.localStorage['eco_demo_points'] ?? '') ?? 50000;
+        _co2Saved = double.tryParse(html.window.localStorage['eco_demo_co2'] ?? '') ?? 4.82;
+        _userGrade = UserGrade.master;
+        _carEfficiency = 15.0;
+      }
+    } catch (e) {
+      debugPrint('AppState_Warning: Failed to restore web session ($e)');
+    }
+  }
+
+  void _persistWebSession() {
+    if (!kIsWeb) return;
+    try {
+      if (_isLoggedIn) {
+        html.window.localStorage['eco_demo_logged_in'] = 'true';
+        html.window.localStorage['eco_demo_uid'] = _userUid;
+        html.window.localStorage['eco_demo_points'] = _points.toString();
+        html.window.localStorage['eco_demo_co2'] = _co2Saved.toStringAsFixed(2);
+      } else {
+        html.window.localStorage.remove('eco_demo_logged_in');
+        html.window.localStorage.remove('eco_demo_uid');
+        html.window.localStorage.remove('eco_demo_points');
+        html.window.localStorage.remove('eco_demo_co2');
+      }
+    } catch (e) {
+      debugPrint('AppState_Warning: Failed to persist web session ($e)');
+    }
+  }
+
   // 전역 상태 변수
   int _points = 8500;
   int _steps = 2400;
@@ -179,6 +224,7 @@ class AppState extends ChangeNotifier {
       _userGrade = UserGrade.master;
       _carEfficiency = 15.0;
 
+      _persistWebSession();
       notifyListeners();
       _syncStateToWeb();
 
@@ -199,6 +245,7 @@ class AppState extends ChangeNotifier {
     _userGrade = UserGrade.master; // 에코 마스터
     _carEfficiency = 15.0;
 
+    _persistWebSession();
     notifyListeners();
     _syncStateToWeb();
 
@@ -234,6 +281,7 @@ class AppState extends ChangeNotifier {
     _isLoggedIn = false;
     _userUid = '';
     _userName = '';
+    _persistWebSession();
     notifyListeners();
 
     WebCommunication.send('LOGOUT', {});
@@ -243,6 +291,7 @@ class AppState extends ChangeNotifier {
   Future<void> addPoints(int earned, double co2Val) async {
     _points += earned;
     _co2Saved += co2Val;
+    _persistWebSession();
     notifyListeners();
 
     // 부모 창(React)으로 이벤트 전송
