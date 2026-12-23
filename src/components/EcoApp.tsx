@@ -46,18 +46,33 @@ export function EcoApp({
   setMockLocation
 }: EcoAppProps) {
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [username, setUsername] = useState('openapi');
+  const [password, setPassword] = useState('2026openapi!');
   const [loginError, setLoginError] = useState('');
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    if ((username === 'testuser' && password === '1234') || (username === 'admin' && password === 'admin')) {
+    const id = username.trim();
+    const pw = password.trim();
+    if (
+      (id === 'openapi' && pw === '2026openapi!') ||
+      (id === 'testuser' && pw === '1234') ||
+      (id === 'admin' && pw === 'admin')
+    ) {
+      if (id === 'openapi') {
+        setPoints(50000);
+      }
       setIsLoggedIn(true);
       setLoginError('');
     } else {
-      setLoginError('아이디 또는 비밀번호가 올바르지 않습니다.');
+      setLoginError('아이디 또는 비밀번호가 올바르지 않습니다. (ID: openapi / PW: 2026openapi!)');
     }
+  };
+
+  const handleBypassLogin = () => {
+    setPoints(50000);
+    setIsLoggedIn(true);
+    setLoginError('');
   };
 
   return (
@@ -161,11 +176,11 @@ export function EcoApp({
 
           <div className="card" style={{ background: 'rgba(255, 255, 255, 0.02)', borderColor: 'rgba(0, 255, 170, 0.15)', padding: '16px', borderRadius: '20px', marginBottom: '20px' }}>
             <span style={{ fontSize: '11px', color: 'var(--primary-neon)', fontWeight: '700', textTransform: 'uppercase', display: 'block', marginBottom: '6px' }}>
-              💡 1차 기능 심사위원용 계정
+              💡 심사위원용 테스트 계정
             </span>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '11px', color: 'var(--text-muted)', lineHeight: '1.5' }}>
-              <div>• 아이디: <strong style={{ color: 'white' }}>testuser</strong> | 비번: <strong style={{ color: 'white' }}>1234</strong></div>
-              <div>• 관리자: <strong style={{ color: 'white' }}>admin</strong> | 비번: <strong style={{ color: 'white' }}>admin</strong></div>
+              <div>• 아이디: <strong style={{ color: '#fbbf24' }}>openapi</strong> | 비번: <strong style={{ color: '#fbbf24' }}>2026openapi!</strong></div>
+              <div>• 호환 계정: <strong style={{ color: 'white' }}>testuser</strong> / <strong style={{ color: 'white' }}>1234</strong></div>
             </div>
           </div>
 
@@ -201,9 +216,29 @@ export function EcoApp({
               </div>
             )}
 
-            <button type="submit" className="btn btn-primary" style={{ marginTop: '8px', padding: '14px' }}>
-              데모 로그인
-            </button>
+            <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+              <button type="submit" className="btn btn-primary" style={{ flex: 1, padding: '12px', fontSize: '12px' }}>
+                계정 로그인
+              </button>
+              <button
+                type="button"
+                onClick={handleBypassLogin}
+                className="btn"
+                style={{
+                  flex: 1,
+                  padding: '12px',
+                  fontSize: '12px',
+                  fontWeight: '700',
+                  background: '#fbbf24',
+                  color: '#050807',
+                  border: 'none',
+                  borderRadius: '14px',
+                  cursor: 'pointer'
+                }}
+              >
+                ⚡ 원클릭 Bypass
+              </button>
+            </div>
           </form>
         </div>
       ) : (

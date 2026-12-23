@@ -15,11 +15,18 @@ Future<void> main() async {
   // 앱 실행 전 바인딩 초기화
   WidgetsFlutterBinding.ensureInitialized();
   
-  // .env 로드
+  // 환경변수 로드 (프로덕션 Vercel: app.env 우선, 키 미설정 시 로컬 .env 폴백)
   try {
-    await dotenv.load(fileName: ".env");
+    await dotenv.load(fileName: "app.env");
   } catch (e) {
-    debugPrint("Warning: Could not load .env file: $e");
+    debugPrint("Info: app.env not loaded ($e)");
+  }
+  if ((dotenv.env['TOUR_API_KEY'] ?? '').isEmpty && (dotenv.env['SUPABASE_URL'] ?? '').isEmpty) {
+    try {
+      await dotenv.load(fileName: ".env");
+    } catch (e) {
+      debugPrint("Warning: Could not load .env file: $e");
+    }
   }
 
   // Supabase 초기화 (환경변수가 설정된 경우에만 초기화)
