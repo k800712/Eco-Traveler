@@ -248,7 +248,7 @@ export const EcoMap: React.FC<EcoMapProps> = ({
 
           <iframe
             id="flutter-map-iframe"
-            src="/flutter_web/index.html"
+            src="/flutter_web/index.html?embed=map"
             onLoad={handleIframeLoad}
             onError={handleIframeError}
             style={{

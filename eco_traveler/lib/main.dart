@@ -67,9 +67,11 @@ class EcoTravelerApp extends StatelessWidget {
     if (kIsWeb) {
       try {
         final uri = Uri.base;
-        // 명시적 맵 임베드 요청 시에만 단독 맵 렌더링
+        // 명시적 맵 임베드 요청 시에만 단독 맵 렌더링 (Material/Scaffold 안전 래핑)
         if (uri.queryParameters['embed'] == 'map' || uri.queryParameters['view'] == 'map_only') {
-          return const MapScreen();
+          return const Scaffold(
+            body: SafeArea(child: MapScreen()),
+          );
         }
       } catch (e) {
         debugPrint('Web view route detection: $e');
