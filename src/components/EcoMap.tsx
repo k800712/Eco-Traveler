@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Compass, Info, ShieldAlert } from 'lucide-react';
 import type { RefundItem } from './MoneyBack';
 
@@ -33,12 +33,13 @@ export const EcoMap: React.FC<EcoMapProps> = ({
 }) => {
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
   // 1. Flutter Web iframe 상태 동기화 송신 Effect
   useEffect(() => {
     if (!iframeLoaded) return;
 
-    const iframe = document.getElementById('flutter-map-iframe') as HTMLIFrameElement | null;
+    const iframe = iframeRef.current;
     if (iframe && iframe.contentWindow) {
       const statePayload = {
         type: 'SYNC_STATE',
@@ -247,7 +248,7 @@ export const EcoMap: React.FC<EcoMapProps> = ({
           )}
 
           <iframe
-            id="flutter-map-iframe"
+            ref={iframeRef}
             src="/flutter_web/index.html?embed=map"
             onLoad={handleIframeLoad}
             onError={handleIframeError}

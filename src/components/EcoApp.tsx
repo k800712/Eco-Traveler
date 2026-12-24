@@ -258,23 +258,25 @@ export function EcoApp({
               />
             )}
 
-            {/* 에코 맵(Flutter Web iframe)은 리로딩 지연 제거 및 백그라운드 양방향 실시간 동기화를 위해 DOM 상시 유지 */}
-            <div style={{ display: activeTab === 'map' ? 'block' : 'none', height: '100%' }}>
-              <EcoMap
-                points={points}
-                setPoints={setPoints}
-                co2Saved={co2Saved}
-                setCo2Saved={setCo2Saved}
-                steps={steps}
-                setSteps={setSteps}
-                completedChallenges={completedChallenges}
-                refundHistory={refundHistory}
-                setRefundHistory={setRefundHistory}
-                adminFuelPrice={adminFuelPrice}
-                adminRegionWeights={adminRegionWeights}
-                mockLocation={mockLocation}
-              />
-            </div>
+            {/* 에코 맵 탭 활성화 시에만 정상 뷰포트 크기로 Flutter WebGL(CanvasKit) iframe 마운트 */}
+            {activeTab === 'map' && (
+              <div style={{ height: '100%' }}>
+                <EcoMap
+                  points={points}
+                  setPoints={setPoints}
+                  co2Saved={co2Saved}
+                  setCo2Saved={setCo2Saved}
+                  steps={steps}
+                  setSteps={setSteps}
+                  completedChallenges={completedChallenges}
+                  refundHistory={refundHistory}
+                  setRefundHistory={setRefundHistory}
+                  adminFuelPrice={adminFuelPrice}
+                  adminRegionWeights={adminRegionWeights}
+                  mockLocation={mockLocation}
+                />
+              </div>
+            )}
 
             {activeTab === 'challenges' && (
               <Challenges

@@ -252,10 +252,14 @@ class AppState extends ChangeNotifier {
     _syncProfileToSupabase();
   }
 
+  // Supabase UUID 컬럼 호환용 데모 UUID 매핑 (화면 표시 ID는 'openapi' 유지)
+  static const String _demoSupabaseUuid = 'd4090000-0000-0000-0000-0000000000d0';
+  String get _effectiveSupabaseUid => _userUid == 'openapi' ? _demoSupabaseUuid : _userUid;
+
   Future<void> _syncProfileToSupabase() async {
     try {
       await SupabaseService().upsertProfile(
-        uid: _userUid,
+        uid: _effectiveSupabaseUid,
         email: 'openapi@eco.traveler',
         displayName: _userName,
         carModel: 'Eco EV',
@@ -304,7 +308,7 @@ class AppState extends ChangeNotifier {
     if (_isLoggedIn && _userUid.isNotEmpty) {
       try {
         await SupabaseService().upsertProfile(
-          uid: _userUid,
+          uid: _effectiveSupabaseUid,
           email: _userUid == 'openapi' ? 'openapi@eco.traveler' : 'user@eco.traveler',
           displayName: _userName,
           carModel: 'Eco EV',
@@ -344,7 +348,7 @@ class AppState extends ChangeNotifier {
     if (_isLoggedIn && _userUid.isNotEmpty) {
       try {
         await SupabaseService().upsertProfile(
-          uid: _userUid,
+          uid: _effectiveSupabaseUid,
           email: _userUid == 'openapi' ? 'openapi@eco.traveler' : 'user@eco.traveler',
           displayName: _userName,
           carModel: 'Eco EV',

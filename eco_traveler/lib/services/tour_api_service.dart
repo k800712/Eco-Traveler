@@ -78,10 +78,8 @@ class TourApiService {
           ? body['items']['item'] 
           : [body['items']['item']];
 
-      final List<TourSpot> spots = [];
-
-      // 2) 각 관광지 상세 및 무장애 편의 정보 연합 조회 (detailWithTour1)
-      for (var item in itemList) {
+      // 2) 각 관광지 상세 및 무장애 편의 정보 병렬 연합 조회 (detailWithTour2)
+      final List<TourSpot> spots = await Future.wait(itemList.map((item) async {
         final String contentId = item['contentid']?.toString() ?? '';
         final String title = item['title']?.toString() ?? '에코 여행지';
         final String addr = item['addr1']?.toString() ?? '대한민국 관광지';
@@ -90,7 +88,7 @@ class TourApiService {
 
         // 실제 이동 거리 계산 (Haversine 공식)
         final double distance = _calculateDistance(currentLat, currentLng, spotLat, spotLng);
-        
+
         // 무장애 정보 수집을 위한 API 호출 (TourAPI v2, 이중 인코딩 방지)
         String accessibilityInfo = '♿️ 기본 휠체어 접근성 구비';
         try {
@@ -110,7 +108,7 @@ class TourApiService {
               final dynamic bfBody = bfDecoded['response']?['body']?['items']?['item'];
               if (bfBody != null) {
                 final Map<String, dynamic> bfData = bfBody is List ? bfBody.first : bfBody;
-                
+
                 final List<String> bfFacil = [];
                 if (bfData['parking'] != null && bfData['parking'].toString().trim().isNotEmpty) {
                   bfFacil.add('주차: ${bfData['parking'].toString().trim()}');
@@ -121,7 +119,7 @@ class TourApiService {
                 if (bfData['route'] != null && bfData['route'].toString().trim().isNotEmpty) {
                   bfFacil.add('경사로: ${bfData['route'].toString().trim()}');
                 }
-                
+
                 if (bfFacil.isNotEmpty) {
                   accessibilityInfo = '♿️ ${bfFacil.take(2).join(' | ')}';
                 }
@@ -155,18 +153,16 @@ class TourApiService {
           festivalName = '정선 인형극 축제';
         }
 
-        spots.add(
-          TourSpot.fromJson(
-            item as Map<String, dynamic>,
-            distance: distance,
-            accessibility: accessibilityInfo,
-            festival: festivalName,
-            weight: weight,
-            latitude: spotLat,
-            longitude: spotLng,
-          ),
+        return TourSpot.fromJson(
+          item as Map<String, dynamic>,
+          distance: distance,
+          accessibility: accessibilityInfo,
+          festival: festivalName,
+          weight: weight,
+          latitude: spotLat,
+          longitude: spotLng,
         );
-      }
+      }));
 
       isTourApiRealConnected = true;
       return spots;

@@ -38,6 +38,7 @@ class _MapScreenState extends State<MapScreen> {
   final MapController _mapController = MapController();
   LatLng _centerLatLng = const LatLng(37.5665, 126.9780); // 서울 시청 디폴트
   List<Marker> _markers = [];
+  Timer? _gpsTimeoutTimer;
 
   @override
   void initState() {
@@ -53,43 +54,57 @@ class _MapScreenState extends State<MapScreen> {
 
   @override
   void dispose() {
+    _gpsTimeoutTimer?.cancel();
     super.dispose();
   }
 
-  // Geolocator 기반의 GPS 획득 비동기 헬퍼
+  // Geolocator 기반의 GPS 획득 비동기 헬퍼 (취소 가능한 2초 타임아웃으로 무한 대기 및 테스트 타이머 누수 원천 차단)
   Future<Position?> _determinePosition() async {
-    bool serviceEnabled;
-    LocationPermission permission;
-
-    try {
-      serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
-        debugPrint('Location services are disabled.');
-        return null;
+    final completer = Completer<Position?>();
+    _gpsTimeoutTimer?.cancel();
+    _gpsTimeoutTimer = Timer(const Duration(seconds: 2), () {
+      if (!completer.isCompleted) {
+        debugPrint('Geolocator_Timeout: Falling back to default Seoul Center.');
+        completer.complete(null);
       }
+    });
 
-      permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) {
-          debugPrint('Location permissions are denied');
-          return null;
+    () async {
+      try {
+        final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+        if (!serviceEnabled) {
+          if (!completer.isCompleted) completer.complete(null);
+          return;
         }
-      }
-      
-      if (permission == LocationPermission.deniedForever) {
-        debugPrint('Location permissions are permanently denied.');
-        return null;
-      } 
 
-      return await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
-        timeLimit: const Duration(seconds: 5),
-      );
-    } catch (e) {
-      debugPrint('Error getting position via Geolocator: $e');
-      return null;
-    }
+        var permission = await Geolocator.checkPermission();
+        if (permission == LocationPermission.denied) {
+          permission = await Geolocator.requestPermission();
+          if (permission == LocationPermission.denied) {
+            if (!completer.isCompleted) completer.complete(null);
+            return;
+          }
+        }
+
+        if (permission == LocationPermission.deniedForever) {
+          if (!completer.isCompleted) completer.complete(null);
+          return;
+        }
+
+        final pos = await Geolocator.getCurrentPosition(
+          desiredAccuracy: LocationAccuracy.medium,
+          timeLimit: const Duration(seconds: 2),
+        );
+        if (!completer.isCompleted) completer.complete(pos);
+      } catch (e) {
+        debugPrint('Error getting position via Geolocator: $e');
+        if (!completer.isCompleted) completer.complete(null);
+      }
+    }();
+
+    final result = await completer.future;
+    _gpsTimeoutTimer?.cancel();
+    return result;
   }
 
   // 동적 마커 갱신 루틴 (오픈스트리트맵 위젯 지원용)
@@ -245,28 +260,31 @@ class _MapScreenState extends State<MapScreen> {
     double? lat;
     double? lng;
 
-    // Geolocator로 실시간 GPS 위치 수집
-    final position = await _determinePosition();
-    if (position != null) {
-      lat = position.latitude;
-      lng = position.longitude;
-      _centerLatLng = LatLng(lat, lng);
-      // OSM 지도의 카메라 위치 이동
-      _mapController.move(_centerLatLng, 13.0);
-      debugPrint('Geolocator_Success: GPS coordinates captured. Lat: $lat, Lng: $lng');
-    } else {
-      debugPrint('Geolocator_Fallback: Failed to capture GPS. Using default Seoul Center.');
-    }
-
-    if (_appState != null) {
-      _appState!.setTourApiLoading(true);
-      _appState!.setTourApiError(null);
-    }
-
     try {
-      final spots = await TourApiService().fetchLocationBasedSpots(latitude: lat, longitude: lng);
-      final price = await MockServices.getAverageFuelPrice();
-      
+      // Geolocator로 실시간 GPS 위치 수집 (실패/타임아웃 시 즉시 서울 디폴트 사용)
+      final position = await _determinePosition();
+      if (position != null) {
+        lat = position.latitude;
+        lng = position.longitude;
+        _centerLatLng = LatLng(lat, lng);
+        debugPrint('Geolocator_Success: GPS coordinates captured. Lat: $lat, Lng: $lng');
+      } else {
+        debugPrint('Geolocator_Fallback: Failed to capture GPS. Using default Seoul Center.');
+      }
+
+      if (_appState != null) {
+        _appState!.setTourApiLoading(true);
+        _appState!.setTourApiError(null);
+      }
+
+      // TourAPI + 유가 + 제휴처 병렬 호출로 초기 로딩 시간 단축
+      final results = await Future.wait([
+        TourApiService().fetchLocationBasedSpots(latitude: lat, longitude: lng),
+        MockServices.getAverageFuelPrice(),
+      ]);
+      final spots = results[0] as List<TourSpot>;
+      final price = results[1] as double;
+
       // Supabase 주변 제휴 파트너 로드
       if (_appState != null) {
         await _appState!.loadNearbyPartners(lat ?? 37.5665, lng ?? 126.9780);
@@ -283,13 +301,22 @@ class _MapScreenState extends State<MapScreen> {
             try {
               _selectedSpot = spots.firstWhere((s) => s.name == _selectedSpot!.name);
             } catch (_) {
-              _selectedSpot = null;
+              _selectedSpot = spots.isNotEmpty ? spots.first : null;
             }
+          } else if (spots.isNotEmpty) {
+            _selectedSpot = spots.first;
           }
         });
         if (_appState != null) {
           _updateMarkers(_appState!);
         }
+        // 지도가 마운트된 뒤에만 안전하게 카메라 이동
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          try {
+            _mapController.move(_centerLatLng, 12.0);
+          } catch (_) {}
+        });
       }
     } catch (e) {
       debugPrint('MapScreen_Error: Failed to fetch API data ($e)');
@@ -297,14 +324,10 @@ class _MapScreenState extends State<MapScreen> {
         _appState!.setTourApiError(e.toString());
       }
       final spots = MockServices.getMockFallbackSpots();
-      final price = await MockServices.getAverageFuelPrice();
-      if (_appState != null) {
-        await _appState!.loadNearbyPartners(lat ?? 37.5665, lng ?? 126.9780);
-      }
       if (mounted) {
         setState(() {
           _spots = spots;
-          _fuelPrice = price;
+          _selectedSpot ??= spots.isNotEmpty ? spots.first : null;
           _loading = false;
         });
         if (_appState != null) {
@@ -312,6 +335,11 @@ class _MapScreenState extends State<MapScreen> {
         }
       }
     } finally {
+      if (mounted && _loading) {
+        setState(() {
+          _loading = false;
+        });
+      }
       if (_appState != null) {
         _appState!.setTourApiLoading(false);
       }
@@ -337,7 +365,9 @@ class _MapScreenState extends State<MapScreen> {
     if (appState.isLoggedIn) {
       try {
         await SupabaseService().saveTrip(
-          userId: appState.userUid.isNotEmpty ? appState.userUid : 'd4090000-0000-0000-0000-0000000000d0',
+          userId: (appState.userUid.isNotEmpty && appState.userUid != 'openapi')
+              ? appState.userUid
+              : 'd4090000-0000-0000-0000-0000000000d0',
           originName: '현 위치',
           destinationName: _selectedSpot?.name ?? '에코 목적지',
           distanceKm: _selectedSpot?.distanceKm ?? 0.0,
